@@ -1,37 +1,34 @@
 WITH college_totals AS (
     SELECT
-        DATE_TRUNC('MONTH', posting_date)::DATE AS spend_month,
-        college_code,
-        college_name,
-        COUNT(DISTINCT txn_id) AS txn_count,
-        COUNT(DISTINCT cardholder_id) AS active_cardholders,
-        COUNT(DISTINCT merchant_name) AS unique_merchants,
-        SUM(billing_amount_usd) AS total_spend_usd,
-        AVG(billing_amount_usd) AS avg_txn_usd,
-        SUM(CASE WHEN is_split_txn_flag OR is_weekend_spend OR is_high_value_txn THEN 1 ELSE 0 END) AS policy_exception_count
-    FROM {{ ref('fct_card_spend') }}
+        DATE_TRUNC('MONTH', f.TRANSACTION_DATE)::DATE AS SPEND_MONTH,
+        f.COLLEGE_CODE,
+        COALESCE(org.COLLEGE_NAME, f.COLLEGE_CODE) AS COLLEGE_NAME,
+        COUNT(DISTINCT f.DIM_CARD_TRANSACTION_SK) AS TXN_COUNT,
+        COUNT(DISTINCT f.DIM_CARD_ACCOUNT_SK) AS ACTIVE_CARDS,
+        SUM(f.BILLING_AMOUNT) AS TOTAL_SPEND_USD,
+        SUM(CASE WHEN f.IS_UNALLOCATED_IN_CRUZFLY THEN f.BILLING_AMOUNT ELSE 0 END) AS UNALLOCATED_SPEND_USD,
+        SUM(CASE WHEN f.IS_SPLIT_TXN_FLAG OR f.IS_WEEKEND_SPEND OR f.IS_HIGH_VALUE_TXN THEN 1 ELSE 0 END) AS POLICY_EXCEPTION_COUNT
+    FROM {{ ref('FACT_CARD_TRANSACTION') }} f
+    LEFT JOIN {{ ref('DIM_COA_ORGANIZATION') }} org
+        ON f.DIM_COA_ORG_SK = org.DIM_COA_ORG_SK
     GROUP BY 1, 2, 3
 ),
 univ_month AS (
-    SELECT
-        spend_month,
-        SUM(total_spend_usd) AS univ_monthly_spend_usd
+    SELECT SPEND_MONTH, SUM(TOTAL_SPEND_USD) AS UNIV_MONTHLY_SPEND_USD
     FROM college_totals
     GROUP BY 1
 )
-
 SELECT
-    c.spend_month,
-    c.college_code,
-    c.college_name,
-    c.txn_count,
-    c.active_cardholders,
-    c.unique_merchants,
-    c.total_spend_usd,
-    ROUND(c.avg_txn_usd, 2) AS avg_txn_usd,
-    u.univ_monthly_spend_usd,
-    ROUND(DIV0(c.total_spend_usd, u.univ_monthly_spend_usd) * 100, 2) AS share_of_univ_spend_pct,
-    c.policy_exception_count
+    c.SPEND_MONTH,
+    c.COLLEGE_CODE,
+    c.COLLEGE_NAME,
+    c.TXN_COUNT,
+    c.ACTIVE_CARDS,
+    c.TOTAL_SPEND_USD,
+    c.UNALLOCATED_SPEND_USD,
+    u.UNIV_MONTHLY_SPEND_USD,
+    ROUND(DIV0(c.TOTAL_SPEND_USD, u.UNIV_MONTHLY_SPEND_USD) * 100, 2) AS SHARE_OF_UNIV_SPEND_PCT,
+    c.POLICY_EXCEPTION_COUNT
 FROM college_totals c
 INNER JOIN univ_month u
-    ON c.spend_month = u.spend_month
+    ON c.SPEND_MONTH = u.SPEND_MONTH

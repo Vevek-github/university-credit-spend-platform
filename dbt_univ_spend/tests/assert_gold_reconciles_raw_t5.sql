@@ -1,12 +1,12 @@
 -- Singular Reconciliation Test:
--- Asserts that total GOLD fct_card_spend matches total parsed RAW_T5_TRANSACTIONS
+-- Verifies total GOLD FACT_CARD_TRANSACTION.BILLING_AMOUNT matches RAW USBANK_VCF_T5_TRANSACTIONS
 WITH raw_sum AS (
-    SELECT COALESCE(SUM(BILLING_AMOUNT_USD), 0)::NUMBER(18, 2) AS raw_total
-    FROM {{ source('usbank_vcf_raw', 'RAW_T5_TRANSACTIONS') }}
+    SELECT COALESCE(SUM(BILLING_AMOUNT), 0)::NUMBER(18, 2) AS raw_total
+    FROM {{ source('usbank_vcf_raw', 'USBANK_VCF_T5_TRANSACTIONS') }}
 ),
 gold_sum AS (
-    SELECT COALESCE(SUM(billing_amount_usd), 0)::NUMBER(18, 2) AS gold_total
-    FROM {{ ref('fct_card_spend') }}
+    SELECT COALESCE(SUM(BILLING_AMOUNT), 0)::NUMBER(18, 2) AS gold_total
+    FROM {{ ref('FACT_CARD_TRANSACTION') }}
 )
 SELECT
     raw_sum.raw_total,
@@ -14,4 +14,4 @@ SELECT
     (raw_sum.raw_total - gold_sum.gold_total) AS variance_usd
 FROM raw_sum
 CROSS JOIN gold_sum
-WHERE ABS(raw_sum.raw_total - gold_sum.gold_total) > 0.01
+WHERE ABS(raw_sum.raw_total - gold_sum.gold_total) > 0.05

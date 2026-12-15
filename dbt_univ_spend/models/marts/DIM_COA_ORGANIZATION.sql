@@ -1,0 +1,30 @@
+SELECT
+    {{ dbt_utils.generate_surrogate_key([
+        'ORGANIZATION_CODE',
+        'TO_CHAR(DBT_VALID_FROM, \'YYYY-MM-DD HH24:MI:SS\')',
+        'COALESCE(TO_CHAR(DBT_VALID_TO, \'YYYY-MM-DD HH24:MI:SS\'), \'9999-12-31 23:59:59\')'
+    ]) }} AS DIM_COA_ORG_SK,
+    ORGANIZATION_CODE,
+    ORG_NAME,
+    DEPT_NAME,
+    COLLEGE_CODE,
+    COLLEGE_NAME,
+    UNIVERSITY_NAME,
+    ANNUAL_BUDGET_USD,
+    DBT_VALID_FROM AS VALID_FROM,
+    DBT_VALID_TO AS VALID_TO
+FROM {{ ref('snap_coa_organization') }}
+
+UNION ALL
+
+SELECT
+    '-1' AS DIM_COA_ORG_SK,
+    'UNALLOCATED' AS ORGANIZATION_CODE,
+    'Unallocated Organization' AS ORG_NAME,
+    'Unallocated' AS DEPT_NAME,
+    'UNALLOCATED' AS COLLEGE_CODE,
+    'Unallocated' AS COLLEGE_NAME,
+    'State Polytechnic University' AS UNIVERSITY_NAME,
+    0.00::NUMBER(18, 2) AS ANNUAL_BUDGET_USD,
+    '1900-01-01'::TIMESTAMP_NTZ AS VALID_FROM,
+    NULL::TIMESTAMP_NTZ AS VALID_TO

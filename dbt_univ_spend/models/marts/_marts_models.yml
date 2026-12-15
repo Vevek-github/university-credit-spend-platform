@@ -1,55 +1,106 @@
 version: 2
 
 models:
-  - name: dim_cardholder
-    description: "Current cardholder & masked card account dimension sourced from SCD2 snapshots"
+  - name: DIM_CARD_ACCOUNT
     columns:
-      - name: cardholder_id
+      - name: CARD_ACCOUNT_SK
         tests: [unique, not_null]
-      - name: card_token
-        tests: [not_null]
+      - name: CARD_TYPE_NM
+        tests:
+          - accepted_values:
+              values: ['P-Card', 'CTE Card', 'Instant Card']
 
-  - name: dim_foapal_org
-    description: "University FOAPAL chart-of-accounts & Department -> College -> University dimension"
+  - name: DIM_SUPPLIER
     columns:
-      - name: foapal_key
-        tests: [unique, not_null]
-
-  - name: dim_merchant
-    columns:
-      - name: merchant_sk
+      - name: DIM_SUPPLIER_SK
         tests: [unique, not_null]
 
-  - name: dim_date
+  - name: DIM_COUNTRY
     columns:
-      - name: date_day
+      - name: DIM_COUNTRY_SK
         tests: [unique, not_null]
 
-  - name: fct_card_spend
-    description: "Incremental transaction fact table with FOAPAL, merchant, and policy exception attributes"
+  - name: DIM_MERCHANT_CATEGORY
     columns:
-      - name: txn_id
+      - name: DIM_MERCHANT_CATEGORY_SK
         tests: [unique, not_null]
-      - name: cardholder_id
+
+  - name: DIM_BILLING_PERIOD
+    columns:
+      - name: BILLING_PERIOD_SK
+        tests: [unique, not_null]
+
+  - name: DIM_CARD_TRANSACTION
+    columns:
+      - name: DIM_CARD_TRANSACTION_SK
+        tests: [unique, not_null]
+
+  - name: DIM_COA_FUND
+    columns:
+      - name: DIM_COA_FUND_SK
+        tests: [unique, not_null]
+
+  - name: DIM_COA_ORGANIZATION
+    columns:
+      - name: DIM_COA_ORG_SK
+        tests: [unique, not_null]
+
+  - name: DIM_COA_ACCOUNT
+    columns:
+      - name: DIM_COA_ACCT_SK
+        tests: [unique, not_null]
+
+  - name: DIM_COA_PROGRAM
+    columns:
+      - name: DIM_COA_PROG_SK
+        tests: [unique, not_null]
+
+  - name: DIM_COA_ACTIVITY
+    columns:
+      - name: DIM_COA_ACTV_SK
+        tests: [unique, not_null]
+
+  - name: DIM_COA_LOCATION
+    columns:
+      - name: DIM_COA_LOC_SK
+        tests: [unique, not_null]
+
+  - name: FACT_CARD_TRANSACTION
+    columns:
+      - name: FACT_CARD_TRANSACTION_SK
+        tests: [unique, not_null]
+      - name: DIM_CARD_TRANSACTION_SK
         tests:
           - not_null
           - relationships:
-              to: ref('dim_cardholder')
-              field: cardholder_id
-      - name: foapal_key
+              to: ref('DIM_CARD_TRANSACTION')
+              field: DIM_CARD_TRANSACTION_SK
+      - name: DIM_CARD_ACCOUNT_SK
         tests:
           - not_null
           - relationships:
-              to: ref('dim_foapal_org')
-              field: foapal_key
-      - name: posting_date
+              to: ref('DIM_CARD_ACCOUNT')
+              field: CARD_ACCOUNT_SK
+      - name: DIM_COA_FUND_SK
         tests:
           - not_null
           - relationships:
-              to: ref('dim_date')
-              field: date_day
+              to: ref('DIM_COA_FUND')
+              field: DIM_COA_FUND_SK
+      - name: DIM_COA_ORG_SK
+        tests:
+          - not_null
+          - relationships:
+              to: ref('DIM_COA_ORGANIZATION')
+              field: DIM_COA_ORG_SK
 
-  - name: fct_daily_balances
+  - name: FACT_CARD_TRANSACTION_DETAIL
     columns:
-      - name: balance_sk
+      - name: FACT_DETAIL_SK
         tests: [unique, not_null]
+      - name: DIM_CARD_TRANSACTION_SK
+        tests:
+          - not_null
+          - relationships:
+              to: ref('DIM_CARD_TRANSACTION')
+              field: DIM_CARD_TRANSACTION_SK

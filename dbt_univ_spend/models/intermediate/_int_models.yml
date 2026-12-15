@@ -1,16 +1,13 @@
 version: 2
 
 models:
-  - name: int_spend_with_foapal
-    description: "VCF T5 transactions enriched with University FOAPAL segments, MCC categories, L3 totals, and policy flags"
+  - name: int_spend__vcf_cruzfly_matched
+    description: "Matches U.S. Bank T5 transactions to CruzFly FOAPAL splits (or marks UNALLOCATED)"
     columns:
-      - name: txn_id
-        tests: [unique, not_null]
-      - name: effective_foapal_key
+      - name: dim_card_transaction_sk
         tests: [not_null]
-
-  - name: int_account_balances_enriched
-    description: "VCF T1 cycle balances enriched with credit utilization and college/FOAPAL hierarchy"
+  - name: int_spend__addenda_detail
+    description: "Unified Level 2/3 addenda across T7 line items, T9 lodging, T2 car rental, and T15 flight legs"
     columns:
-      - name: balance_sk
-        tests: [unique, not_null]
+      - name: dim_card_transaction_sk
+        tests: [not_null]

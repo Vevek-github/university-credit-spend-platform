@@ -1,0 +1,16 @@
+SELECT
+    {{ dbt_utils.generate_surrogate_key([
+        's.SUPPLIER_NM',
+        'TO_CHAR(s.DBT_VALID_FROM, \'YYYY-MM-DD HH24:MI:SS\')'
+    ]) }} AS DIM_SUPPLIER_SK,
+    COALESCE(c.DIM_COUNTRY_SK, '-1') AS DIM_COUNTRY_SK,
+    s.SUPPLIER_NM,
+    s.MERCHANT_CATEGORY,
+    s.COUNTRY_LOCATION,
+    s.MERCHANT_CITY,
+    s.MERCHANT_POSTAL_CODE,
+    s.DBT_VALID_FROM AS VALID_FROM,
+    s.DBT_VALID_TO AS VALID_TO
+FROM {{ ref('snap_supplier') }} s
+LEFT JOIN {{ ref('DIM_COUNTRY') }} c
+    ON s.COUNTRY_LOCATION = c.COUNTRY_CODE

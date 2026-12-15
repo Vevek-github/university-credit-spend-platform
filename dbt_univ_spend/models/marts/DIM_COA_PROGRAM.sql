@@ -1,0 +1,20 @@
+SELECT
+    {{ dbt_utils.generate_surrogate_key([
+        'PROGRAM_CODE',
+        'TO_CHAR(DBT_VALID_FROM, \'YYYY-MM-DD HH24:MI:SS\')',
+        'COALESCE(TO_CHAR(DBT_VALID_TO, \'YYYY-MM-DD HH24:MI:SS\'), \'9999-12-31 23:59:59\')'
+    ]) }} AS DIM_COA_PROG_SK,
+    PROGRAM_CODE,
+    PROGRAM_DESC,
+    DBT_VALID_FROM AS VALID_FROM,
+    DBT_VALID_TO AS VALID_TO
+FROM {{ ref('snap_coa_program') }}
+
+UNION ALL
+
+SELECT
+    '-1' AS DIM_COA_PROG_SK,
+    'UNALLOCATED' AS PROGRAM_CODE,
+    'Unallocated in CruzFly' AS PROGRAM_DESC,
+    '1900-01-01'::TIMESTAMP_NTZ AS VALID_FROM,
+    NULL::TIMESTAMP_NTZ AS VALID_TO

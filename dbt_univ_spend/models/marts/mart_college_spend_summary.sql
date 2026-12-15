@@ -1,22 +1,27 @@
 SELECT
-    f.college_code,
-    f.college_name,
-    f.org_code,
-    f.dept_name,
-    f.fund_code,
-    f.fund_desc,
-    f.account_code,
-    f.account_desc,
-    DATE_TRUNC('MONTH', s.posting_date)::DATE AS spend_month,
-    COUNT(DISTINCT s.txn_id) AS txn_count,
-    COUNT(DISTINCT s.cardholder_id) AS active_cardholders,
-    SUM(s.billing_amount_usd) AS total_spend_usd,
-    MAX(f.annual_budget_usd) AS annual_budget_usd,
-    ROUND(DIV0(SUM(s.billing_amount_usd), MAX(f.annual_budget_usd)) * 100, 2) AS budget_utilization_pct,
-    SUM(CASE WHEN s.is_split_txn_flag THEN 1 ELSE 0 END) AS split_txn_flags,
-    SUM(CASE WHEN s.is_weekend_spend THEN 1 ELSE 0 END) AS weekend_txn_flags,
-    SUM(CASE WHEN s.is_high_value_txn THEN 1 ELSE 0 END) AS high_value_txn_flags
-FROM {{ ref('fct_card_spend') }} s
-INNER JOIN {{ ref('dim_foapal_org') }} f
-    ON s.foapal_key = f.foapal_key
+    f.COLLEGE_CODE,
+    org.COLLEGE_NAME,
+    org.ORGANIZATION_CODE,
+    org.DEPT_NAME,
+    fnd.FUND_CODE,
+    fnd.FUND_DESC,
+    acct.ACCOUNT_CODE,
+    acct.ACCOUNT_DESC,
+    DATE_TRUNC('MONTH', f.TRANSACTION_DATE)::DATE AS SPEND_MONTH,
+    COUNT(DISTINCT f.DIM_CARD_TRANSACTION_SK) AS TXN_COUNT,
+    COUNT(DISTINCT f.DIM_CARD_ACCOUNT_SK) AS ACTIVE_CARDS,
+    SUM(f.BILLING_AMOUNT) AS TOTAL_SPEND_USD,
+    SUM(CASE WHEN f.IS_UNALLOCATED_IN_CRUZFLY THEN f.BILLING_AMOUNT ELSE 0 END) AS UNALLOCATED_SPEND_USD,
+    MAX(org.ANNUAL_BUDGET_USD) AS ANNUAL_BUDGET_USD,
+    ROUND(DIV0(SUM(f.BILLING_AMOUNT), MAX(org.ANNUAL_BUDGET_USD)) * 100, 2) AS BUDGET_UTILIZATION_PCT,
+    SUM(CASE WHEN f.IS_SPLIT_TXN_FLAG THEN 1 ELSE 0 END) AS SPLIT_TXN_FLAGS,
+    SUM(CASE WHEN f.IS_WEEKEND_SPEND THEN 1 ELSE 0 END) AS WEEKEND_TXN_FLAGS,
+    SUM(CASE WHEN f.IS_HIGH_VALUE_TXN THEN 1 ELSE 0 END) AS HIGH_VALUE_TXN_FLAGS
+FROM {{ ref('FACT_CARD_TRANSACTION') }} f
+INNER JOIN {{ ref('DIM_COA_ORGANIZATION') }} org
+    ON f.DIM_COA_ORG_SK = org.DIM_COA_ORG_SK
+INNER JOIN {{ ref('DIM_COA_FUND') }} fnd
+    ON f.DIM_COA_FUND_SK = fnd.DIM_COA_FUND_SK
+INNER JOIN {{ ref('DIM_COA_ACCOUNT') }} acct
+    ON f.DIM_COA_ACCT_SK = acct.DIM_COA_ACCT_SK
 GROUP BY 1, 2, 3, 4, 5, 6, 7, 8, 9

@@ -1,0 +1,20 @@
+SELECT
+    {{ dbt_utils.generate_surrogate_key([
+        'FUND_CODE',
+        'TO_CHAR(DBT_VALID_FROM, \'YYYY-MM-DD HH24:MI:SS\')',
+        'COALESCE(TO_CHAR(DBT_VALID_TO, \'YYYY-MM-DD HH24:MI:SS\'), \'9999-12-31 23:59:59\')'
+    ]) }} AS DIM_COA_FUND_SK,
+    FUND_CODE,
+    FUND_DESC,
+    DBT_VALID_FROM AS VALID_FROM,
+    DBT_VALID_TO AS VALID_TO
+FROM {{ ref('snap_coa_fund') }}
+
+UNION ALL
+
+SELECT
+    '-1' AS DIM_COA_FUND_SK,
+    'UNALLOCATED' AS FUND_CODE,
+    'Unallocated in CruzFly' AS FUND_DESC,
+    '1900-01-01'::TIMESTAMP_NTZ AS VALID_FROM,
+    NULL::TIMESTAMP_NTZ AS VALID_TO

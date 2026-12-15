@@ -1,0 +1,11 @@
+SELECT
+    TRIM(SOURCE_FILE) AS file_name,
+    TRIM(PERIOD) AS period,
+    BILLING_START_DATE::DATE AS billing_start_date,
+    BILLING_END_DATE::DATE AS billing_end_date,
+    INGESTED_AT AS ingested_at
+FROM {{ source('usbank_vcf_raw', 'USBANK_VCF_T11_PERIOD') }}
+QUALIFY ROW_NUMBER() OVER (
+    PARTITION BY TRIM(PERIOD), TRIM(SOURCE_FILE)
+    ORDER BY INGESTED_AT DESC, FILE_ROW_NUMBER DESC
+) = 1

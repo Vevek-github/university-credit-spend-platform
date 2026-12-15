@@ -1,32 +1,19 @@
 version: 2
 
 models:
-  - name: stg_vcf_cardholders
+  - name: stg_usbank_vcf__cardholders
     columns:
-      - name: cardholder_id
+      - name: employee_id
         tests: [unique, not_null]
-      - name: cardholder_type
+  - name: stg_usbank_vcf__accounts
+    columns:
+      - name: card_number
+        tests: [unique, not_null]
+      - name: card_type_nm
         tests:
           - accepted_values:
-              values: ['FACULTY', 'RESEARCH_PI', 'DEPT_ADMIN', 'STAFF']
-
-  - name: stg_vcf_accounts
+              values: ['P-Card', 'CTE Card', 'Instant Card']
+  - name: stg_usbank_vcf__transactions
     columns:
-      - name: card_token
+      - name: dim_card_transaction_sk
         tests: [unique, not_null]
-      - name: cardholder_id
-        tests: [not_null]
-
-  - name: stg_vcf_transactions
-    columns:
-      - name: txn_id
-        tests: [unique, not_null]
-      - name: billing_amount_usd
-        tests: [not_null]
-
-  - name: stg_foapal_hierarchy
-    columns:
-      - name: foapal_key
-        tests: [unique, not_null]
-      - name: college_code
-        tests: [not_null]

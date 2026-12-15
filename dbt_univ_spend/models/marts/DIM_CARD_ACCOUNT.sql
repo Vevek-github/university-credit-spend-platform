@@ -1,0 +1,20 @@
+SELECT
+    {{ dbt_utils.generate_surrogate_key([
+        'CARD_NUMBER',
+        'TO_CHAR(DBT_VALID_FROM, \'YYYY-MM-DD HH24:MI:SS\')'
+    ]) }} AS CARD_ACCOUNT_SK,
+    CARD_NUMBER,
+    CARD_TYPE_NM,
+    IS_VIRTUAL_CARD,
+    CARD_STATUS,
+    CREDIT_LIMIT_USD,
+    SINGLE_TXN_LIMIT_USD,
+    EMPLOYEE_ID,
+    FIRST_NAME,
+    MIDDLE_NAME,
+    LAST_NAME,
+    EMAIL,
+    DEFAULT_ORG_CODE,
+    DBT_VALID_FROM AS VALID_FROM,
+    DBT_VALID_TO AS VALID_TO
+FROM {{ ref('snap_card_account') }}
