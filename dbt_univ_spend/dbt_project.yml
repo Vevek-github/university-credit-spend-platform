@@ -1,0 +1,36 @@
+name: 'univ_credit_spend'
+version: '1.0.0'
+config-version: 2
+
+profile: 'univ_credit_spend'
+
+model-paths: ["models"]
+analysis-paths: ["analyses"]
+test-paths: ["tests"]
+seed-paths: ["seeds"]
+macro-paths: ["macros"]
+snapshot-paths: ["snapshots"]
+
+clean-targets:
+  - "target"
+  - "dbt_packages"
+
+models:
+  univ_credit_spend:
+    staging:
+      +materialized: view
+      +schema: STAGING
+    intermediate:
+      +materialized: table
+      +schema: INTERMEDIATE
+    marts:
+      +materialized: table
+      +schema: GOLD
+
+snapshots:
+  univ_credit_spend:
+    +target_schema: SNAPSHOTS
+
+seeds:
+  univ_credit_spend:
+    +schema: STAGING

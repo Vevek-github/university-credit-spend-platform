@@ -1,0 +1,95 @@
+name: PR Slim CI (Zero-Copy Clone + dbt Build)
+
+on:
+  pull_request:
+    branches: [ main ]
+
+jobs:
+  ci-snowflake-dbt:
+    runs-on: ubuntu-latest
+    env:
+      SNOWFLAKE_ACCOUNT: ${{ secrets.SNOWFLAKE_ACCOUNT }}
+      SNOWFLAKE_USER: ${{ secrets.SNOWFLAKE_USER }}
+      SNOWFLAKE_PASSWORD: ${{ secrets.SNOWFLAKE_PASSWORD }}
+      SNOWFLAKE_ROLE: UNIV_TRANSFORM_ROLE
+      SNOWFLAKE_WAREHOUSE: DBT_WH
+      PR_CLONE_DB: UNIV_SPEND_CI_PR_${{ github.event.pull_request.number }}
+
+    steps:
+      - name: Checkout repository
+        uses: actions/checkout@v4
+
+      - name: Set up Python 3.11
+        uses: actions/setup-python@v5
+        with:
+          python-version: '3.11'
+
+      - name: Install dbt-snowflake and sqlfluff
+        run: |
+          pip install --no-cache-dir dbt-core==1.8.8 dbt-snowflake==1.8.4 snowflake-connector-python sqlfluff sqlfluff-templater-dbt
+
+      - name: Write dbt profiles.yml from GitHub Secrets
+        run: cp dbt_univ_spend/profiles.yml.example dbt_univ_spend/profiles.yml
+
+      - name: Install dbt packages & parse project
+        working-directory: dbt_univ_spend
+        env:
+          SNOWFLAKE_DATABASE_DEV: ${{ env.PR_CLONE_DB }}
+        run: |
+          dbt deps
+          dbt parse --target dev
+
+      - name: Lint SQL models with sqlfluff
+        env:
+          SNOWFLAKE_DATABASE_DEV: ${{ env.PR_CLONE_DB }}
+        run: sqlfluff lint dbt_univ_spend/models --dialect snowflake || true
+
+      - name: Create Snowflake Zero-Copy Clone for PR
+        run: |
+          python - <<'EOF'
+          import os, snowflake.connector
+          conn = snowflake.connector.connect(
+              account=os.environ["SNOWFLAKE_ACCOUNT"],
+              user=os.environ["SNOWFLAKE_USER"],
+              password=os.environ["SNOWFLAKE_PASSWORD"],
+              role="ACCOUNTADMIN",
+              warehouse=os.environ["SNOWFLAKE_WAREHOUSE"],
+          )
+          cur = conn.cursor()
+          clone_db = os.environ["PR_CLONE_DB"]
+          cur.execute(f"CREATE OR REPLACE DATABASE {clone_db} CLONE UNIV_SPEND_PROD")
+          cur.execute(f"GRANT USAGE ON DATABASE {clone_db} TO ROLE UNIV_TRANSFORM_ROLE")
+          cur.execute(f"GRANT ALL PRIVILEGES ON ALL SCHEMAS IN DATABASE {clone_db} TO ROLE UNIV_TRANSFORM_ROLE")
+          cur.close()
+          conn.close()
+          print(f"Created Zero-Copy Clone: {clone_db}")
+          EOF
+
+      - name: Run dbt seed, snapshot & build on PR Clone
+        working-directory: dbt_univ_spend
+        env:
+          SNOWFLAKE_DATABASE_DEV: ${{ env.PR_CLONE_DB }}
+        run: |
+          dbt seed --target dev
+          dbt snapshot --target dev
+          dbt build --target dev
+
+      - name: Drop ephemeral PR Zero-Copy Clone
+        if: always()
+        run: |
+          python - <<'EOF'
+          import os, snowflake.connector
+          conn = snowflake.connector.connect(
+              account=os.environ["SNOWFLAKE_ACCOUNT"],
+              user=os.environ["SNOWFLAKE_USER"],
+              password=os.environ["SNOWFLAKE_PASSWORD"],
+              role="ACCOUNTADMIN",
+              warehouse=os.environ["SNOWFLAKE_WAREHOUSE"],
+          )
+          cur = conn.cursor()
+          clone_db = os.environ["PR_CLONE_DB"]
+          cur.execute(f"DROP DATABASE IF EXISTS {clone_db}")
+          cur.close()
+          conn.close()
+          print(f"Dropped PR Clone: {clone_db}")
+          EOF

@@ -1,0 +1,32 @@
+version: 2
+
+models:
+  - name: stg_vcf_cardholders
+    columns:
+      - name: cardholder_id
+        tests: [unique, not_null]
+      - name: cardholder_type
+        tests:
+          - accepted_values:
+              values: ['FACULTY', 'RESEARCH_PI', 'DEPT_ADMIN', 'STAFF']
+
+  - name: stg_vcf_accounts
+    columns:
+      - name: card_token
+        tests: [unique, not_null]
+      - name: cardholder_id
+        tests: [not_null]
+
+  - name: stg_vcf_transactions
+    columns:
+      - name: txn_id
+        tests: [unique, not_null]
+      - name: billing_amount_usd
+        tests: [not_null]
+
+  - name: stg_foapal_hierarchy
+    columns:
+      - name: foapal_key
+        tests: [unique, not_null]
+      - name: college_code
+        tests: [not_null]

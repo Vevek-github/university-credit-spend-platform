@@ -1,0 +1,15 @@
+SELECT
+    TRIM(CARDHOLDER_ID) AS cardholder_id,
+    UPPER(TRIM(CARDHOLDER_TYPE)) AS cardholder_type,
+    INITCAP(TRIM(FIRST_NAME)) AS first_name,
+    INITCAP(TRIM(LAST_NAME)) AS last_name,
+    LOWER(TRIM(EMAIL)) AS email,
+    UPPER(TRIM(ORG_CODE)) AS org_code,
+    SOURCE_UPDATED_AT AS source_updated_at,
+    SOURCE_FILE AS source_file,
+    INGESTED_AT AS ingested_at
+FROM {{ source('usbank_vcf_raw', 'RAW_T4_CARDHOLDERS') }}
+QUALIFY ROW_NUMBER() OVER (
+    PARTITION BY TRIM(CARDHOLDER_ID)
+    ORDER BY SOURCE_UPDATED_AT DESC, INGESTED_AT DESC, FILE_ROW_NUMBER DESC
+) = 1

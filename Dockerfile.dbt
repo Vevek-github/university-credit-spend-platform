@@ -1,0 +1,15 @@
+FROM python:3.11-slim
+
+WORKDIR /workspace
+
+RUN pip install --no-cache-dir \
+    dbt-core==1.8.8 \
+    dbt-snowflake==1.8.4 \
+    snowflake-connector-python \
+    boto3 \
+    sqlfluff \
+    sqlfluff-templater-dbt
+
+ENV DBT_PROFILES_DIR=/workspace/dbt_univ_spend
+
+CMD ["bash"]

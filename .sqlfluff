@@ -1,0 +1,10 @@
+[sqlfluff]
+dialect = snowflake
+templater = dbt
+max_line_length = 120
+exclude_rules = LT05,AL02
+
+[sqlfluff:templater:dbt]
+project_dir = dbt_univ_spend
+profiles_dir = dbt_univ_spend
+target = dev

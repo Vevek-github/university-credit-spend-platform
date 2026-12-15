@@ -1,0 +1,16 @@
+version: 2
+
+models:
+  - name: int_spend_with_foapal
+    description: "VCF T5 transactions enriched with University FOAPAL segments, MCC categories, L3 totals, and policy flags"
+    columns:
+      - name: txn_id
+        tests: [unique, not_null]
+      - name: effective_foapal_key
+        tests: [not_null]
+
+  - name: int_account_balances_enriched
+    description: "VCF T1 cycle balances enriched with credit utilization and college/FOAPAL hierarchy"
+    columns:
+      - name: balance_sk
+        tests: [unique, not_null]

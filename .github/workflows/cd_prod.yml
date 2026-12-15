@@ -1,0 +1,50 @@
+name: CD Production Deploy (dbt Prod Build + Docs)
+
+on:
+  push:
+    branches: [ main ]
+  workflow_dispatch:
+
+jobs:
+  deploy-prod:
+    runs-on: ubuntu-latest
+    env:
+      SNOWFLAKE_ACCOUNT: ${{ secrets.SNOWFLAKE_ACCOUNT }}
+      SNOWFLAKE_USER: ${{ secrets.SNOWFLAKE_USER }}
+      SNOWFLAKE_PASSWORD: ${{ secrets.SNOWFLAKE_PASSWORD }}
+      SNOWFLAKE_ROLE: UNIV_TRANSFORM_ROLE
+      SNOWFLAKE_WAREHOUSE: DBT_WH
+      SNOWFLAKE_DATABASE_PROD: UNIV_SPEND_PROD
+
+    steps:
+      - name: Checkout repository
+        uses: actions/checkout@v4
+
+      - name: Set up Python 3.11
+        uses: actions/setup-python@v5
+        with:
+          python-version: '3.11'
+
+      - name: Install dbt-snowflake
+        run: pip install --no-cache-dir dbt-core==1.8.8 dbt-snowflake==1.8.4
+
+      - name: Prepare dbt profiles.yml
+        run: cp dbt_univ_spend/profiles.yml.example dbt_univ_spend/profiles.yml
+
+      - name: Run Production dbt Pipeline & Generate Lineage Docs
+        working-directory: dbt_univ_spend
+        run: |
+          dbt deps
+          dbt seed --target prod
+          dbt snapshot --target prod
+          dbt build --target prod
+          dbt docs generate --target prod
+
+      - name: Upload dbt Lineage & Catalog Artifacts
+        uses: actions/upload-artifact@v4
+        with:
+          name: dbt-prod-docs
+          path: |
+            dbt_univ_spend/target/manifest.json
+            dbt_univ_spend/target/catalog.json
+            dbt_univ_spend/target/run_results.json

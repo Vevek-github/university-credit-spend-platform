@@ -1,0 +1,39 @@
+# Copy to dbt_univ_spend/profiles.yml (never commit real passwords)
+univ_credit_spend:
+  target: dev
+  outputs:
+    dev:
+      type: snowflake
+      account: "{{ env_var('SNOWFLAKE_ACCOUNT') }}"
+      user: "{{ env_var('SNOWFLAKE_USER') }}"
+      password: "{{ env_var('SNOWFLAKE_PASSWORD') }}"
+      role: "{{ env_var('SNOWFLAKE_ROLE', 'UNIV_TRANSFORM_ROLE') }}"
+      database: "{{ env_var('SNOWFLAKE_DATABASE_DEV', 'UNIV_SPEND_DEV') }}"
+      warehouse: "{{ env_var('SNOWFLAKE_WAREHOUSE', 'DBT_WH') }}"
+      schema: STAGING
+      threads: 4
+      client_session_keep_alive: False
+
+    test:
+      type: snowflake
+      account: "{{ env_var('SNOWFLAKE_ACCOUNT') }}"
+      user: "{{ env_var('SNOWFLAKE_USER') }}"
+      password: "{{ env_var('SNOWFLAKE_PASSWORD') }}"
+      role: "{{ env_var('SNOWFLAKE_ROLE', 'UNIV_TRANSFORM_ROLE') }}"
+      database: "{{ env_var('SNOWFLAKE_DATABASE_TEST', 'UNIV_SPEND_TEST') }}"
+      warehouse: "{{ env_var('SNOWFLAKE_WAREHOUSE', 'DBT_WH') }}"
+      schema: STAGING
+      threads: 4
+      client_session_keep_alive: False
+
+    prod:
+      type: snowflake
+      account: "{{ env_var('SNOWFLAKE_ACCOUNT') }}"
+      user: "{{ env_var('SNOWFLAKE_USER') }}"
+      password: "{{ env_var('SNOWFLAKE_PASSWORD') }}"
+      role: "{{ env_var('SNOWFLAKE_ROLE', 'UNIV_TRANSFORM_ROLE') }}"
+      database: "{{ env_var('SNOWFLAKE_DATABASE_PROD', 'UNIV_SPEND_PROD') }}"
+      warehouse: "{{ env_var('SNOWFLAKE_WAREHOUSE', 'DBT_WH') }}"
+      schema: STAGING
+      threads: 4
+      client_session_keep_alive: False

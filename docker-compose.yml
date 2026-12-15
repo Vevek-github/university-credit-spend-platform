@@ -1,0 +1,12 @@
+services:
+  dbt:
+    build:
+      context: .
+      dockerfile: Dockerfile.dbt
+    env_file:
+      - .env
+    volumes:
+      - .:/workspace
+    working_dir: /workspace/dbt_univ_spend
+    tty: true
+    stdin_open: true

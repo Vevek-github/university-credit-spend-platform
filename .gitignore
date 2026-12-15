@@ -1,0 +1,20 @@
+# Secrets & Local State
+.env
+dbt_univ_spend/profiles.yml
+*.pem
+*.p8
+
+# dbt Artifacts
+dbt_univ_spend/target/
+dbt_univ_spend/dbt_packages/
+dbt_univ_spend/logs/
+
+# Generated Sample Data (reproducible via data_generator/generate_univ_vcf_data.py)
+data_generator/output/
+
+# Python / OS
+__pycache__/
+*.pyc
+.venv/
+.DS_Store
+Thumbs.db

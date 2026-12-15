@@ -1,0 +1,27 @@
+version: 2
+
+sources:
+  - name: usbank_vcf_raw
+    database: "{{ target.database }}"
+    schema: RAW
+    loaded_at_field: INGESTED_AT
+    freshness:
+      warn_after: {count: 24, period: hour}
+      error_after: {count: 72, period: hour}
+    tables:
+      - name: RAW_T4_CARDHOLDERS
+        description: "VCF T4 Cardholder records parsed from tab-delimited U.S. Bank feed"
+      - name: RAW_T3_ACCOUNTS
+        description: "VCF T3 Card Account records parsed from tab-delimited U.S. Bank feed"
+      - name: RAW_T1_BALANCES
+        description: "VCF T1 Account Balance records per billing cycle"
+      - name: RAW_T5_TRANSACTIONS
+        description: "VCF T5 Card Transaction spend records"
+      - name: RAW_T7_LINE_ITEMS
+        description: "VCF T7 Level-3 line-item details"
+      - name: FOAPAL_HIERARCHY
+        description: "University ERP FOAPAL chart-of-accounts & college/dept hierarchy"
+      - name: BATCH_CONTROL_AUDIT
+        description: "VCF Header/Trailer control total reconciliation audit log"
+      - name: VCF_QUARANTINE
+        description: "Dead-letter quarantine table for malformed or unknown VCF record types"
