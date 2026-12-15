@@ -8,6 +8,9 @@ from pathlib import Path
 
 import boto3
 import snowflake.connector
+from dotenv import load_dotenv
+
+load_dotenv(Path(__file__).resolve().parent.parent / ".env")
 
 ROOT_DIR = Path(__file__).resolve().parent / "output"
 
