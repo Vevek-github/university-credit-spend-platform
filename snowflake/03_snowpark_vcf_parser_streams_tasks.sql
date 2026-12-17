@@ -143,13 +143,13 @@ def run(session) -> str:
 
     for tbl, recs in buckets.items():
         if recs:
-            session.create_dataframe(recs, schema=TABLE_COLS[tbl]).write.mode("append").save_as_table(f"UNIV_SPEND_DEV.RAW.{tbl}")
+            session.create_dataframe(recs, schema=TABLE_COLS[tbl]).write.mode("append").save_as_table(f"UNIV_SPEND_DEV.RAW.{tbl}", column_order="name")
 
     if quarantine:
         session.create_dataframe(
             quarantine,
             schema=["SOURCE_FILE", "FILE_ROW_NUMBER", "RECORD_TYPE", "ERROR_REASON", "RAW_LINE"],
-        ).write.mode("append").save_as_table("UNIV_SPEND_DEV.RAW.DLQ_VCF_QUARANTINE")
+        ).write.mode("append").save_as_table("UNIV_SPEND_DEV.RAW.DLQ_VCF_QUARANTINE", column_order="name")
 
     audit = []
     for src, st in stats.items():
@@ -162,14 +162,33 @@ def run(session) -> str:
         session.create_dataframe(
             audit,
             schema=["SOURCE_FILE", "COMPANY_ID", "SET_SEQUENCE_NUM", "PROCESSING_DATE", "EXPECTED_DATA_RECORDS", "PARSED_DATA_RECORDS", "QUARANTINED_RECORDS", "REPORTED_T5_SPEND_USD", "COMPUTED_T5_SPEND_USD", "RECONCILIATION_STATUS"],
-        ).write.mode("append").save_as_table("UNIV_SPEND_DEV.RAW.CTRL_BATCH_AUDIT")
+        ).write.mode("append").save_as_table("UNIV_SPEND_DEV.RAW.CTRL_BATCH_AUDIT", column_order="name")
 
     return f"PARSED={sum(len(v) for v in buckets.values())}, QUARANTINED={len(quarantine)}, FILES={len(audit)}"
 $$;
 
-CREATE OR REPLACE TASK UNIV_SPEND_DEV.RAW.TSK_PARSE_VCF_STREAM
+-- Parent Task: poll S3 stage every 1 minute and load any new .vcf files (COPY INTO tracks loaded files automatically)
+CREATE OR REPLACE TASK UNIV_SPEND_DEV.RAW.TSK_COPY_FROM_S3
   WAREHOUSE = INGEST_WH
   SCHEDULE = '1 MINUTE'
+AS
+  COPY INTO UNIV_SPEND_DEV.RAW.US_BANK_VCF_RAW_LINES (RAW_LINE, SOURCE_FILE, FILE_ROW_NUM)
+  FROM (
+    SELECT $1, METADATA$FILENAME, METADATA$FILE_ROW_NUMBER
+    FROM @UNIV_SPEND_DEV.RAW.STG_S3_LANDING
+  )
+  PATTERN = '.*\.vcf$'
+  FILE_FORMAT = (FORMAT_NAME = 'UNIV_SPEND_DEV.RAW.FF_VCF_RAW_LINE')
+  ON_ERROR = 'CONTINUE';
+
+-- Child Task: runs right after TSK_COPY_FROM_S3 whenever the Stream has new rows
+CREATE OR REPLACE TASK UNIV_SPEND_DEV.RAW.TSK_PARSE_VCF_STREAM
+  WAREHOUSE = INGEST_WH
+  AFTER UNIV_SPEND_DEV.RAW.TSK_COPY_FROM_S3
   WHEN SYSTEM$STREAM_HAS_DATA('UNIV_SPEND_DEV.RAW.STR_VCF_RAW_LINES')
 AS
   CALL UNIV_SPEND_DEV.RAW.SP_PARSE_VCF_BATCH();
+
+-- Resume child task first, then root task
+ALTER TASK UNIV_SPEND_DEV.RAW.TSK_PARSE_VCF_STREAM RESUME;
+ALTER TASK UNIV_SPEND_DEV.RAW.TSK_COPY_FROM_S3 RESUME;
