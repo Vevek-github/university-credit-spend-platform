@@ -2,8 +2,8 @@
 
 from __future__ import annotations
 
-import argparse
-import os
+import argparse        ## Helps run the python file with argumets from the command line
+import os         ## interact with the os / 
 from pathlib import Path
 
 import boto3
