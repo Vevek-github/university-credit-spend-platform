@@ -8,7 +8,14 @@ mcc_code,merchant_category_nm,spend_risk_tier
 3005,Airlines - British Airways,HIGH
 3509,Hotels - Marriott,MEDIUM
 3504,Hotels - Hilton,MEDIUM
-3357,Car Rental - Enterprise,LOW
-3351,Car Rental - Hertz,LOW
+3715,Hotels - Fairmont,MEDIUM
+3357,Car Rental - Hertz,LOW
+3405,Car Rental - Enterprise,LOW
 5111,Office Supplies & Printing,LOW
 8699,Academic Conferences & Memberships,LOW
+5942,Books & Academic Publishing,LOW
+5732,Electronics & Lab Instruments,HIGH
+5812,Catering & Dining,LOW
+4814,Telecom & Network Services,LOW
+5999,General Campus Retail,LOW
+7399,Professional & Research Services,MEDIUM
