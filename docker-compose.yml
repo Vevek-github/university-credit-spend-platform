@@ -8,5 +8,7 @@ services:
     volumes:
       - .:/workspace
     working_dir: /workspace/dbt_univ_spend
+    ports:
+      - "8080:8080"
     tty: true
     stdin_open: true

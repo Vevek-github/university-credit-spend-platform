@@ -54,8 +54,15 @@ TABLE_COLS = {
 
 def _dec(val: str):
     try:
-        return float(Decimal(val)) if val not in (None, "") else None
+        return Decimal(val).quantize(Decimal("0.01")) if val not in (None, "") else None
     except (InvalidOperation, ValueError):
+        return None
+
+
+def _safe_int(val: str):
+    try:
+        return int(val) if val not in (None, "") else None
+    except (TypeError, ValueError):
         return None
 
 
@@ -71,7 +78,7 @@ def run(session) -> str:
     stats = defaultdict(lambda: {
         "company_id": None, "seq_num": None, "proc_date": None,
         "expected_cnt": None, "reported_sum": None,
-        "parsed_cnt": 0, "quarantined_cnt": 0, "computed_sum": 0.0,
+        "parsed_cnt": 0, "quarantined_cnt": 0, "computed_sum": Decimal("0.00"),
     })
 
     for r in rows:
@@ -90,10 +97,10 @@ def run(session) -> str:
 
         if code == "6":
             stats[src]["company_id"] = p[1]
-            stats[src]["seq_num"] = int(p[2])
+            stats[src]["seq_num"] = _safe_int(p[2])
             stats[src]["proc_date"] = p[3]
         elif code == "7":
-            stats[src]["expected_cnt"] = int(p[5])
+            stats[src]["expected_cnt"] = _safe_int(p[5])
             stats[src]["reported_sum"] = _dec(p[6])
         elif code == "T6":
             buckets["USBANK_VCF_T6_COMPANY"].append((p[1], p[2], p[3], src, row_num))
@@ -153,8 +160,8 @@ def run(session) -> str:
 
     audit = []
     for src, st in stats.items():
-        comp = round(st["computed_sum"], 2)
-        rep = round(st["reported_sum"], 2) if st["reported_sum"] is not None else None
+        comp = st["computed_sum"].quantize(Decimal("0.01"))
+        rep = st["reported_sum"].quantize(Decimal("0.01")) if st["reported_sum"] is not None else None
         status = "MATCH" if (st["quarantined_cnt"] == 0 and st["expected_cnt"] == st["parsed_cnt"] and rep == comp) else "MISMATCH_OR_QUARANTINE"
         audit.append((src, st["company_id"], st["seq_num"], st["proc_date"], st["expected_cnt"], st["parsed_cnt"], st["quarantined_cnt"], rep, comp, status))
 
@@ -172,7 +179,7 @@ CREATE OR REPLACE TASK UNIV_SPEND_DEV.RAW.TSK_COPY_FROM_S3
   WAREHOUSE = INGEST_WH
   SCHEDULE = '1 MINUTE'
 AS
-  COPY INTO UNIV_SPEND_DEV.RAW.US_BANK_VCF_RAW_LINES (RAW_LINE, SOURCE_FILE, FILE_ROW_NUM)
+  COPY INTO UNIV_SPEND_DEV.RAW.USBANK_VCF_RAW_LINES (RAW_LINE, SOURCE_FILE, FILE_ROW_NUMBER)
   FROM (
     SELECT $1, METADATA$FILENAME, METADATA$FILE_ROW_NUMBER
     FROM @UNIV_SPEND_DEV.RAW.STG_S3_LANDING

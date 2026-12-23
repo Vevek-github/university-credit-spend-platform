@@ -65,7 +65,24 @@ models:
       - name: DIM_COA_LOC_SK
         tests: [unique, not_null]
 
+  - name: DIM_DATE
+    description: "Conformed calendar and July–June university fiscal date dimension (2020–2030)."
+    columns:
+      - name: DATE_KEY
+        description: "Integer surrogate key in YYYYMMDD format."
+        tests: [unique, not_null]
+      - name: FULL_DATE
+        tests: [unique, not_null]
+      - name: FISCAL_YEAR
+        tests: [not_null]
+      - name: FISCAL_QUARTER
+        tests:
+          - not_null
+          - accepted_values:
+              values: [1, 2, 3, 4]
+
   - name: FACT_CARD_TRANSACTION
+    description: "Transaction-and-split-level fact table combining U.S. Bank VCF T5 card swipes with CruzFly FOAPAL allocations and point-in-time SCD Type 2 dimension keys."
     columns:
       - name: FACT_CARD_TRANSACTION_SK
         tests: [unique, not_null]
@@ -81,6 +98,20 @@ models:
           - relationships:
               to: ref('DIM_CARD_ACCOUNT')
               field: CARD_ACCOUNT_SK
+      - name: TRANSACTION_DATE_KEY
+        description: "Role-playing foreign key to DIM_DATE for transaction swipe date."
+        tests:
+          - not_null
+          - relationships:
+              to: ref('DIM_DATE')
+              field: DATE_KEY
+      - name: POSTING_DATE_KEY
+        description: "Role-playing foreign key to DIM_DATE for bank posting date."
+        tests:
+          - not_null
+          - relationships:
+              to: ref('DIM_DATE')
+              field: DATE_KEY
       - name: DIM_COA_FUND_SK
         tests:
           - not_null
@@ -95,6 +126,7 @@ models:
               field: DIM_COA_ORG_SK
 
   - name: FACT_CARD_TRANSACTION_DETAIL
+    description: "Level 2/3 card addenda fact table covering line items (T7), lodging (T9), car rental (T2), and air itinerary legs (T15)."
     columns:
       - name: FACT_DETAIL_SK
         tests: [unique, not_null]
@@ -104,3 +136,21 @@ models:
           - relationships:
               to: ref('DIM_CARD_TRANSACTION')
               field: DIM_CARD_TRANSACTION_SK
+
+  - name: MART_COLLEGE_SPEND_SUMMARY
+    description: "Monthly spend mart at Month x College x Org x Fund x Account grain with Org-Year YTD budget utilization."
+    columns:
+      - name: COLLEGE_CODE
+        tests: [not_null]
+      - name: SPEND_MONTH
+        tests: [not_null]
+      - name: TOTAL_SPEND_USD
+        tests: [not_null]
+
+  - name: MART_UNIVERSITY_SPEND_OVERVIEW
+    description: "Executive monthly spend overview with college share-of-spend and policy exception counts."
+    columns:
+      - name: SPEND_MONTH
+        tests: [not_null]
+      - name: COLLEGE_CODE
+        tests: [not_null]

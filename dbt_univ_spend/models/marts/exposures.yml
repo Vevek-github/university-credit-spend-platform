@@ -1,0 +1,50 @@
+version: 2
+
+exposures:
+  - name: university_executive_spend_bi
+    label: "University Executive Card Spend Data Product"
+    type: dashboard
+    maturity: medium
+    description: "Executive and college-scoped spend analytics over Snowflake Gold marts and Dynamic Table."
+    depends_on:
+      - ref('MART_UNIVERSITY_SPEND_OVERVIEW')
+      - ref('FACT_CARD_TRANSACTION')
+      - ref('FACT_CARD_TRANSACTION_DETAIL')
+      - ref('DIM_DATE')
+    owner:
+      name: "BI & Analytics Engineering"
+      email: "analytics-eng@example.edu"
+
+  - name: college_foapal_tax_audit_bi
+    label: "College FOAPAL Budget & Tax Audit Data Product"
+    type: dashboard
+    maturity: medium
+    description: "Fund/Org/Account spend tracking, org-level YTD budget utilization, and multi-level tax breakdown."
+    depends_on:
+      - ref('MART_COLLEGE_SPEND_SUMMARY')
+      - ref('DIM_COA_ORGANIZATION')
+      - ref('DIM_COA_FUND')
+      - ref('DIM_COA_ACCOUNT')
+      - ref('DIM_DATE')
+      - ref('VW_ALL_TAX_DETAILS')
+    owner:
+      name: "Finance & Procurement Analytics"
+      email: "finance-bi@example.edu"
+
+  - name: snowflake_ai_semantic_layer
+    label: "Snowflake Semantic View (Self-Serve SQL & AI / Cortex Ready)"
+    type: application
+    maturity: low
+    description: "Governed Snowflake Semantic View (SV_UNIVERSITY_CARD_SPEND) defining canonical KPIs, joins, and fiscal dimensions for self-serve BI and natural-language analytics."
+    depends_on:
+      - ref('FACT_CARD_TRANSACTION')
+      - ref('DIM_DATE')
+      - ref('DIM_CARD_ACCOUNT')
+      - ref('DIM_COA_ORGANIZATION')
+      - ref('DIM_COA_FUND')
+      - ref('DIM_COA_ACCOUNT')
+      - ref('DIM_SUPPLIER')
+      - ref('DIM_MERCHANT_CATEGORY')
+    owner:
+      name: "BI & Analytics Engineering"
+      email: "analytics-eng@example.edu"

@@ -54,7 +54,8 @@ matched_splits AS (
         CASE WHEN t.split_txn_group IS NOT NULL THEN TRUE ELSE FALSE END AS is_split_txn_flag,
         CASE WHEN DAYOFWEEKISO(t.transaction_date) IN (6, 7) THEN TRUE ELSE FALSE END AS is_weekend_spend,
         CASE WHEN t.billing_amount >= 2500 THEN TRUE ELSE FALSE END AS is_high_value_txn,
-        t.ingested_at
+        t.ingested_at,
+        GREATEST(t.ingested_at, COALESCE(a.ingested_at, t.ingested_at)) AS last_updated_at
     FROM txns t
     INNER JOIN {{ ref('stg_cruzfly__expense_allocations') }} a
         ON t.dim_card_transaction_sk = a.dim_card_transaction_sk
@@ -98,7 +99,8 @@ unallocated_txns AS (
         CASE WHEN t.split_txn_group IS NOT NULL THEN TRUE ELSE FALSE END AS is_split_txn_flag,
         CASE WHEN DAYOFWEEKISO(t.transaction_date) IN (6, 7) THEN TRUE ELSE FALSE END AS is_weekend_spend,
         CASE WHEN t.billing_amount >= 2500 THEN TRUE ELSE FALSE END AS is_high_value_txn,
-        t.ingested_at
+        t.ingested_at,
+        t.ingested_at AS last_updated_at
     FROM txns t
     LEFT JOIN alloc_agg agg
         ON t.dim_card_transaction_sk = agg.dim_card_transaction_sk
